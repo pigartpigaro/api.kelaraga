@@ -15,8 +15,7 @@ class ExpenseController extends Controller
     use ApiResponse;
 
     public function __construct(private readonly BusinessContext $context)
-    {
-    }
+    { }
 
     public function index(Request $request): JsonResponse
     {
