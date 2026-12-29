@@ -12,6 +12,7 @@ use App\Modules\Services\Models\Service;
 use App\Shared\Services\ActivityLogger;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class BookingService
