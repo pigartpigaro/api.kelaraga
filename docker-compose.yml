@@ -1,0 +1,22 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: kelaraga_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: kelaraga
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_USER: kelaraga
+      MYSQL_PASSWORD: secret
+    ports:
+      - "3306:3306"
+    volumes:
+      - kelaraga_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  kelaraga_mysql_data:
