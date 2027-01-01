@@ -9,6 +9,7 @@ use App\Modules\Businesses\Models\BusinessUser;
 use App\Modules\CheckIns\Models\BranchQrCode;
 use App\Modules\Staff\Models\Role;
 use App\Modules\Staff\Models\Staff;
+use App\Shared\Services\UdevBillingService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -16,9 +17,14 @@ use Illuminate\Validation\ValidationException;
 
 class AuthService
 {
+    public function __construct(
+        private readonly UdevBillingService $udevBillingService,
+    ) {
+    }
+
     public function register(array $data): array
     {
-        return DB::transaction(function () use ($data) {
+        [$user, $business, $token] = DB::transaction(function () use ($data) {
             $user = User::create([
                 'name' => $data['name'],
                 'username' => $data['username'],
@@ -87,11 +93,15 @@ class AuthService
 
             $token = $user->createToken($data['device_name'] ?? 'kelaraga-app')->plainTextToken;
 
-            return [
-                'token' => $token,
-                'user' => $this->buildUserPayload($user),
-            ];
+            return [$user, $business, $token];
         });
+
+        $this->udevBillingService->syncTenant($business, $user);
+
+        return [
+            'token' => $token,
+            'user' => $this->buildUserPayload($user),
+        ];
     }
 
     public function login(array $data): array

@@ -4,6 +4,7 @@ use App\Modules\Auth\Controllers\AuthController;
 use App\Modules\Bookings\Controllers\BookingController;
 use App\Modules\Branches\Controllers\BranchController;
 use App\Modules\Businesses\Controllers\BusinessController;
+use App\Modules\Businesses\Controllers\SubscriptionBillingController;
 use App\Modules\Businesses\Controllers\SuperAdminBusinessController;
 use App\Modules\CheckIns\Controllers\CheckInController;
 use App\Modules\CheckIns\Controllers\CustomerQrController;
@@ -25,7 +26,8 @@ use Illuminate\Support\Facades\Route;
 
 // Public Auth Routes
 Route::prefix('auth')->group(function () {
-    Route::post('/register', [AuthController::class, 'register']);
+    Route::get('/captcha', [AuthController::class, 'captcha'])->middleware('throttle:40,1');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:15,1');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
 });
 
@@ -36,6 +38,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 
+    // Subscription & UDEV Billing (tetap dapat diakses meski usaha expired agar bisa bayar)
+    Route::prefix('subscription')->group(function () {
+        Route::get('/plans', [SubscriptionBillingController::class, 'plans']);
+        Route::post('/preview', [SubscriptionBillingController::class, 'preview']);
+        Route::post('/checkout', [SubscriptionBillingController::class, 'checkout']);
+        Route::get('/invoices/{invoiceNumber}', [SubscriptionBillingController::class, 'showInvoice'])
+            ->where('invoiceNumber', '[A-Za-z0-9-]{1,100}');
+        Route::get('/transactions', [SubscriptionBillingController::class, 'transactions']);
+    });
+
     // Super Admin Business Management
     Route::middleware('super.admin')->prefix('super-admin')->group(function () {
         Route::get('/businesses', [SuperAdminBusinessController::class, 'index']);
@@ -45,6 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/businesses/{businessId}/subscription', [SuperAdminBusinessController::class, 'updateSubscription']);
         Route::put('/businesses/{businessId}/toggle-active', [SuperAdminBusinessController::class, 'toggleActive']);
         Route::post('/businesses/{businessId}/trial/extend', [SuperAdminBusinessController::class, 'extendTrial']);
+        Route::post('/businesses/{businessId}/sync-udev', [SuperAdminBusinessController::class, 'syncUdev']);
         Route::delete('/businesses/{businessId}', [SuperAdminBusinessController::class, 'destroy']);
 
         // Super Admin Branch Management (cross-business)

@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'udev' => [
+        'base_url' => rtrim((string) env('UDEV_BASE_URL', 'https://apiudev.udumbara.my.id'), '/'),
+        'token' => env('UDEV_CUSTOMERS_TOKEN'),
+        'app_code' => env('UDEV_APP_CODE', 'APP0005'),
+    ],
+
 ];

@@ -5,6 +5,7 @@ namespace App\Modules\Businesses\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Branches\Models\BusinessBranch;
 use App\Modules\Businesses\Models\Business;
+use App\Shared\Services\UdevBillingService;
 use App\Shared\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,11 @@ use Illuminate\Support\Facades\Gate;
 class SuperAdminBusinessController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(
+        private readonly UdevBillingService $udevBillingService,
+    ) {
+    }
 
     public function index(Request $request): JsonResponse
     {
@@ -55,6 +61,7 @@ class SuperAdminBusinessController extends Controller
                     'trial_ends_at' => $b->trial_ends_at?->toISOString(),
                     'trial_days_remaining' => $b->getTrialDaysRemaining(),
                 ])->values(),
+                'udev_sync' => $this->udevBillingService->getSyncStatus($business),
                 'created_at' => $business->created_at?->toISOString(),
             ];
         });
@@ -143,6 +150,7 @@ class SuperAdminBusinessController extends Controller
                 'trial_days_remaining' => $business->getTrialDaysRemaining(),
                 'checkin_settings' => $business->checkin_settings,
                 'operational_settings' => $business->operational_settings,
+                'udev_sync' => $this->udevBillingService->getSyncStatus($business),
                 'created_at' => $business->created_at?->toISOString(),
                 'updated_at' => $business->updated_at?->toISOString(),
             ],
@@ -295,6 +303,29 @@ class SuperAdminBusinessController extends Controller
         $business->delete(); // Soft delete
 
         return $this->success(null, 'Business berhasil dihapus (soft delete).');
+    }
+
+    public function syncUdev(int $businessId): JsonResponse
+    {
+        Gate::authorize('super-admin');
+
+        $business = Business::findOrFail($businessId);
+        $result = $this->udevBillingService->syncTenant($business);
+        $syncStatus = $this->udevBillingService->getSyncStatus($business->fresh());
+
+        if (! $result['synced']) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+                'data' => [
+                    'udev_sync' => $syncStatus,
+                ],
+            ], $result['http_status'] && $result['http_status'] >= 400 ? 422 : 502);
+        }
+
+        return $this->success([
+            'udev_sync' => $syncStatus,
+        ], 'Usaha berhasil disinkronkan ke UDEV.');
     }
 
     public function getStats(): JsonResponse
