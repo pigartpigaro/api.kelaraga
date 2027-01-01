@@ -2,7 +2,7 @@
 
 Dokumen ini adalah pedoman **khusus backend** untuk **Kelaraga** (*Kelola Arena Olahraga*). Berlaku untuk seluruh Agent AI dan developer saat mengerjakan `api.kelaraga`.
 
----
+----
 
 ## 1. Prinsip Arsitektur Backend
 
