@@ -39,7 +39,7 @@ Dokumen ini adalah pedoman **khusus backend** untuk **Kelaraga** (*Kelola Arena 
 - CORS dinamis via `.env` (`CORS_ALLOWED_ORIGINS` di `config/cors.php`)
 - Auto-complete reservasi lewat waktu, validasi slot tidak boleh sebelum hari ini (`BookingService`), & kunci pembatalan reservasi yang sudah memiliki pembayaran (`paid`)
 - Check-in mandiri pelanggan (`customer_scan`) wajib memiliki paket membership aktif; pelanggan reservasi discan oleh pengelola (`staff_scan`) untuk memunculkan tagihan reservasi (`requires_booking_payment`) sebelum mencatat kedatangan
-- Dukungan multi-cabang (`BusinessBranch`), langganan/trial per cabang, produk F&B, pengeluaran (`expenses`), serta soft-delete paket & hapus membership khusus Super Admin
+- Dukungan multi-cabang (`BusinessBranch`), langganan/trial per cabang (perpanjangan trial tersinkron antara usaha induk dan cabang), produk F&B, pengeluaran (`expenses`), serta soft-delete paket & hapus membership khusus Super Admin
 
 ---
 
