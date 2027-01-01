@@ -1,8 +1,6 @@
 # AGENTS.md — Pedoman Backend Kelaraga (`api.kelaraga`)
 
-Dokumen ini adalah pedoman **khusus backend** untuk Kelaraga (*Kelola Arena Olahraga*). Berlaku untuk seluruh Agent AI dan developer saat mengerjakan `api.kelaraga`.
-
-> Pedoman umum project & daftar rule frontend ada di [AGENTS.md](../AGENTS.md). Rule frontend ada di [front.kelaraga/AGENTS.md](../front.kelaraga/AGENTS.md).
+Dokumen ini adalah pedoman **khusus backend** untuk **Kelaraga** (*Kelola Arena Olahraga*). Berlaku untuk seluruh Agent AI dan developer saat mengerjakan `api.kelaraga`.
 
 ---
 
@@ -34,10 +32,25 @@ Dokumen ini adalah pedoman **khusus backend** untuk Kelaraga (*Kelola Arena Olah
 
 ## 2. Technology Stack Backend
 
-- Laravel (PHP 8.3+), MySQL 8
-- REST API, JSON response
+- Laravel 13 (PHP 8.3+), MySQL 8
+- REST API, JSON response (`Accept: application/json`)
 - Laravel Sanctum (Token Auth)
-- Form Request (validasi), API Resource (response), Policies & Middleware (otorisasi), Migration & Seeder
+- Form Request (validasi), API Resource (response), Policies & Middleware (`super.admin`, `permission:*`), Migration & Seeder
+- CORS dinamis via `.env` (`CORS_ALLOWED_ORIGINS` di `config/cors.php`)
+- Auto-complete reservasi lewat waktu & validasi slot tidak boleh sebelum hari ini (`BookingService`)
+- Dukungan multi-cabang (`BusinessBranch`), langganan/trial per cabang, produk F&B, pengeluaran (`expenses`), serta soft-delete paket & hapus membership khusus Super Admin
+
+---
+
+## 2.1 Dokumen Perencanaan Backend (`docs/`)
+
+- `docs/PLAN-00-FOUNDATION.md` — Fondasi & arsitektur modular
+- `docs/PLAN-01-DATABASE.md` — Desain database & migrasi
+- `docs/PLAN-02-AUTHENTICATION.md` — Autentikasi Sanctum & RBAC
+- `docs/PLAN-03-MULTI-TENANT.md` — Multi-business & isolasi cabang
+- `docs/PLAN-04-QR-CHECKIN.md` — Dual QR Code & Unified Check-in
+- `docs/PLAN-05-CORE-MODULES.md` — Modul bisnis inti & laporan
+- `docs/PLAN-08-TESTING.md` — Pengujian otomatis & seeder demo
 
 ---
 
