@@ -63,6 +63,10 @@ class CheckInController extends Controller
             skipMembership: (bool) ($validated['skip_membership'] ?? false)
         );
 
+        if (is_array($result) && ($result['requires_booking_payment'] ?? false)) {
+            return $this->success($result, 'Reservasi ditemukan. Silakan proses pembayaran tagihan.');
+        }
+
         if (is_array($result) && ($result['requires_membership_selection'] ?? false)) {
             return $this->success($result, 'Silakan pilih paket membership untuk check-in.');
         }

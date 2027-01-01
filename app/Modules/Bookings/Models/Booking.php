@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Branches\Models\BusinessBranch;
 use App\Modules\Businesses\Models\Business;
 use App\Modules\Customers\Models\Customer;
+use App\Modules\Transactions\Models\Transaction;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -59,6 +60,11 @@ class Booking extends Model
     public function items(): HasMany
     {
         return $this->hasMany(BookingItem::class);
+    }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class, 'booking_id');
     }
 
     public function creator(): BelongsTo

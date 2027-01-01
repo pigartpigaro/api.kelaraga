@@ -9,6 +9,7 @@ use App\Modules\Businesses\Models\Business;
 use App\Modules\Customers\Models\BusinessCustomer;
 use App\Modules\Resources\Models\Resource;
 use App\Modules\Services\Models\Service;
+use App\Modules\Transactions\Models\Transaction;
 use App\Shared\Services\ActivityLogger;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -179,6 +180,17 @@ class BookingService
             throw ValidationException::withMessages([
                 'status' => ['Status reservasi yang sudah selesai atau dibatalkan tidak dapat diubah lagi.'],
             ]);
+        }
+
+        if ($status === 'cancelled') {
+            $hasPaidTransaction = Transaction::where('booking_id', $booking->id)
+                ->where('status', 'paid')
+                ->exists();
+            if ($hasPaidTransaction) {
+                throw ValidationException::withMessages([
+                    'status' => ['Reservasi yang sudah memiliki pembayaran tidak dapat dibatalkan.'],
+                ]);
+            }
         }
 
         $booking->update([

@@ -37,7 +37,8 @@ Dokumen ini adalah pedoman **khusus backend** untuk **Kelaraga** (*Kelola Arena 
 - Laravel Sanctum (Token Auth)
 - Form Request (validasi), API Resource (response), Policies & Middleware (`super.admin`, `permission:*`), Migration & Seeder
 - CORS dinamis via `.env` (`CORS_ALLOWED_ORIGINS` di `config/cors.php`)
-- Auto-complete reservasi lewat waktu & validasi slot tidak boleh sebelum hari ini (`BookingService`)
+- Auto-complete reservasi lewat waktu, validasi slot tidak boleh sebelum hari ini (`BookingService`), & kunci pembatalan reservasi yang sudah memiliki pembayaran (`paid`)
+- Check-in mandiri pelanggan (`customer_scan`) wajib memiliki paket membership aktif; pelanggan reservasi discan oleh pengelola (`staff_scan`) untuk memunculkan tagihan reservasi (`requires_booking_payment`) sebelum mencatat kedatangan
 - Dukungan multi-cabang (`BusinessBranch`), langganan/trial per cabang, produk F&B, pengeluaran (`expenses`), serta soft-delete paket & hapus membership khusus Super Admin
 
 ---
