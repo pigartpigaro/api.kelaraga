@@ -164,6 +164,13 @@ class TransactionService
                 'paid_at' => $paidAt,
             ]);
 
+            if ($bookingId && $status === 'paid') {
+                \App\Modules\Bookings\Models\Booking::where('id', $bookingId)
+                    ->where('business_id', $businessId)
+                    ->where('status', 'pending')
+                    ->update(['status' => 'confirmed']);
+            }
+
             foreach ($preparedItems as $pi) {
                 $transaction->items()->create($pi);
 

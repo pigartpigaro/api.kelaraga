@@ -223,7 +223,7 @@ class CheckInService
                     ->where('business_id', $business->id)
                     ->where('branch_id', $branch->id)
                     ->where('customer_id', $customer->id)
-                    ->where('status', 'confirmed')
+                    ->whereIn('status', ['pending', 'confirmed'])
                     ->whereDate('scheduled_date', today())
                     ->whereDoesntHave('transactions', fn ($q) => $q->where('status', 'paid'))
                     ->orderBy('start_time')
@@ -237,6 +237,7 @@ class CheckInService
                         'booking' => [
                             'id' => $unpaidBooking->id,
                             'booking_code' => $unpaidBooking->booking_code,
+                            'status' => $unpaidBooking->status,
                             'total_amount' => (float) $unpaidBooking->total_amount,
                             'start_time' => $unpaidBooking->start_time?->toISOString(),
                             'end_time' => $unpaidBooking->end_time?->toISOString(),
@@ -249,6 +250,14 @@ class CheckInService
                                 'subtotal' => (float) $item->subtotal,
                             ])->values()->all(),
                         ],
+                        'memberships' => $activeMemberships->map(fn ($m) => [
+                            'id' => $m->id,
+                            'package_id' => $m->package_id,
+                            'package_name' => $m->package?->name,
+                            'package_type' => $m->package?->package_type,
+                            'remaining_sessions' => $m->remaining_sessions,
+                            'ends_at' => $m->ends_at?->toISOString(),
+                        ])->values()->all(),
                     ];
                 }
             }
