@@ -359,11 +359,12 @@ class UdevBillingService
             return ['ok' => false, 'message' => $config['message'], 'http_status' => 422];
         }
 
+        $effectiveBank = $bank ?: (is_string($paymentMethod) && str_starts_with($paymentMethod, 'va_') ? substr($paymentMethod, 3) : null);
         $idempotencyKey = sprintf('chk-b%d-%s', $business->id, Str::lower(Str::random(16)));
         $payload = array_filter([
             'provider' => $provider,
             'payment_method' => $paymentMethod,
-            'bank' => $bank,
+            'bank' => $effectiveBank,
             'idempotency_key' => $idempotencyKey,
         ], fn ($v) => $v !== null && $v !== '');
 
@@ -375,7 +376,7 @@ class UdevBillingService
             if (! $response->successful()) {
                 return [
                     'ok' => false,
-                    'message' => (string) ($response->json('message') ?: 'Gagal memulai pembayaran di UDEV.'),
+                    'message' => $this->extractErrorMessage($response, 'Gagal memulai pembayaran di UDEV.'),
                     'http_status' => $response->status(),
                 ];
             }
@@ -570,5 +571,23 @@ class UdevBillingService
         }
 
         return ['ok' => true, 'base_url' => $baseUrl, 'token' => $token];
+    }
+
+    private function extractErrorMessage(\Illuminate\Http\Client\Response $response, string $fallback): string
+    {
+        $errors = $response->json('errors');
+        if (is_array($errors)) {
+            foreach ($errors as $messages) {
+                if (is_array($messages) && ! empty($messages[0]) && is_string($messages[0])) {
+                    return $messages[0];
+                }
+                if (is_string($messages) && $messages !== '') {
+                    return $messages;
+                }
+            }
+        }
+
+        $message = $response->json('message');
+        return is_string($message) && $message !== '' ? $message : $fallback;
     }
 }
