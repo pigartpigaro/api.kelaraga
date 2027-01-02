@@ -25,6 +25,7 @@ class BookingController extends Controller
         $this->bookingService->completePastBookings($this->context->businessId());
 
         $query = Booking::with(['customer:id,full_name,phone', 'branch:id,name', 'items.service:id,name,sport_id', 'items.resource:id,name'])
+            ->withExists(['transactions as is_paid' => fn ($q) => $q->where('status', 'paid')])
             ->where('business_id', $this->context->businessId());
 
         if ($branchId = ($this->context->branchId() ?? $request->integer('branch_id'))) {

@@ -215,8 +215,55 @@ class CheckInService
                 ->orderByDesc('starts_at')
                 ->get();
 
+            $isCustomerSelfScan = $method === 'customer_scan';
+            $effectiveSkipMembership = $isCustomerSelfScan ? false : $skipMembership;
+
+            if (! $isCustomerSelfScan && ! $effectiveSkipMembership && ! $membershipId) {
+                $unpaidBooking = Booking::with(['items.service:id,name', 'items.resource:id,name'])
+                    ->where('business_id', $business->id)
+                    ->where('branch_id', $branch->id)
+                    ->where('customer_id', $customer->id)
+                    ->whereIn('status', ['pending', 'confirmed'])
+                    ->whereDate('scheduled_date', today())
+                    ->whereDoesntHave('transactions', fn ($q) => $q->where('status', 'paid'))
+                    ->orderBy('start_time')
+                    ->first();
+
+                if ($unpaidBooking) {
+                    return [
+                        'requires_booking_payment' => true,
+                        'customer' => $customer->only(['id', 'full_name', 'phone']),
+                        'branch' => $branch->only(['id', 'name', 'code']),
+                        'booking' => [
+                            'id' => $unpaidBooking->id,
+                            'booking_code' => $unpaidBooking->booking_code,
+                            'status' => $unpaidBooking->status,
+                            'total_amount' => (float) $unpaidBooking->total_amount,
+                            'start_time' => $unpaidBooking->start_time?->toISOString(),
+                            'end_time' => $unpaidBooking->end_time?->toISOString(),
+                            'items' => $unpaidBooking->items->map(fn ($item) => [
+                                'service_id' => $item->service_id,
+                                'service_name' => $item->service?->name,
+                                'resource_name' => $item->resource?->name,
+                                'quantity' => (int) $item->quantity,
+                                'unit_price' => (float) $item->unit_price,
+                                'subtotal' => (float) $item->subtotal,
+                            ])->values()->all(),
+                        ],
+                        'memberships' => $activeMemberships->map(fn ($m) => [
+                            'id' => $m->id,
+                            'package_id' => $m->package_id,
+                            'package_name' => $m->package?->name,
+                            'package_type' => $m->package?->package_type,
+                            'remaining_sessions' => $m->remaining_sessions,
+                            'ends_at' => $m->ends_at?->toISOString(),
+                        ])->values()->all(),
+                    ];
+                }
+            }
+
             $selectedMembership = null;
-            if (! $skipMembership) {
+            if (! $effectiveSkipMembership) {
                 if ($membershipId) {
                     $selectedMembership = $activeMemberships->firstWhere('id', $membershipId);
                     if (! $selectedMembership) {
@@ -239,6 +286,10 @@ class CheckInService
                             'ends_at' => $m->ends_at?->toISOString(),
                         ])->values()->all(),
                     ];
+                } elseif ($isCustomerSelfScan) {
+                    throw ValidationException::withMessages([
+                        'membership_id' => ['Anda tidak memiliki paket membership aktif di cabang ini. Untuk check-in reservasi, silakan tunjukkan QR Anda ke kasir/pengelola.'],
+                    ]);
                 }
             }
 

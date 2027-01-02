@@ -116,6 +116,21 @@ class SuperAdminBusinessController extends Controller
             'is_active' => true,
         ]);
 
+        // Sinkronkan cabang yang masih trial/expired agar ikut aktif dan terperpanjang
+        $business->branches()
+            ->where('subscription_status', '!=', 'active')
+            ->get()
+            ->each(function (BusinessBranch $branch) use ($validated) {
+                $branchTrialEndsAt = $branch->trial_ends_at && $branch->trial_ends_at->isFuture()
+                    ? $branch->trial_ends_at->copy()->addDays($validated['days'])
+                    : now()->addDays($validated['days']);
+                $branch->update([
+                    'trial_ends_at' => $branchTrialEndsAt,
+                    'subscription_status' => 'trial',
+                    'is_active' => true,
+                ]);
+            });
+
         return $this->success($business->fresh('branches'), "Masa trial diperpanjang {$validated['days']} hari.");
     }
 
@@ -291,6 +306,17 @@ class SuperAdminBusinessController extends Controller
             'subscription_status' => 'trial',
             'is_active' => true,
         ]);
+
+        $business = Business::find($businessId);
+        if ($business && $business->subscription_status !== 'active') {
+            if (! $business->trial_ends_at || $newTrialEndsAt->gt($business->trial_ends_at)) {
+                $business->update([
+                    'trial_ends_at' => $newTrialEndsAt,
+                    'subscription_status' => 'trial',
+                    'is_active' => true,
+                ]);
+            }
+        }
 
         return $this->success($branch->fresh(), "Masa trial cabang diperpanjang {$validated['days']} hari.");
     }
